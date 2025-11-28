@@ -97,9 +97,13 @@ def monitor():
     while running:
         if not paused:
             idle_ms = get_idle_duration()
+            idle_sec = idle_ms / 1000
             delay = ping(PHONE_IP, timeout=1)
 
-            logger.info(f"free: {idle_ms} ms, {PHONE_IP}: {delay:.2f} ms")
+            if not delay or delay is None:
+                logger.info(f"free: {idle_sec:.3f} s, {PHONE_IP}: 无响应")
+            else:
+                logger.info(f"free: {idle_sec:.3f} s, {PHONE_IP}: {delay:.3f} ms")
 
             if idle_ms > TIMEOUT_SEC * 1000 and delay is None:
                 logger.info("锁屏")
