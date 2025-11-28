@@ -1,4 +1,5 @@
 import ctypes
+import os
 import time
 import threading
 from ping3 import ping
@@ -9,7 +10,7 @@ from loguru import logger
 from pathlib import Path
 
 # 配置参数
-TIMEOUT_SEC = 15
+TIMEOUT_SEC = 60
 PHONE_IP = "192.168.1.127"
 
 # 日志文件路径
@@ -19,8 +20,7 @@ LOG_PATH = BASE_DIR / "logs/autolock.log"
 # 初始化 loguru
 logger.add(
     LOG_PATH,
-    rotation="1 week",          # 一周切割一次日志
-    retention="4 weeks",        # 保存 4 周
+    retention="1 weeks",        # 保存 1 周
     encoding="utf-8",
     enqueue=True,               # 多线程安全
     backtrace=True,             # 显示完整报错栈
@@ -47,21 +47,42 @@ def get_idle_duration():
     return ctypes.windll.kernel32.GetTickCount() - last_input_info.dwTime
 
 
-def create_image():
-    """创建托盘图标"""
-    img = Image.new('RGB', (64, 64), "black")
+def create_image(color: str):
+    """根据颜色创建托盘图标"""
+    img = Image.new('RGB', (64, 64), color)  # 整体背景换颜色
     d = ImageDraw.Draw(img)
     d.rectangle((16, 16, 48, 48), fill="white")
     return img
 
 
-def toggle_pause(icon, item):
-    """切换暂停/恢复状态"""
+def toggle_pause(icon, menu_item):   # 修改参数名，避免与 item 冲突
     global paused
     paused = not paused
-    item.text = "继续" if paused else "暂停"
-    icon.visible = True
-    logger.info(f"切换暂停状态：{paused}")
+
+    # 更新图标
+    new_color = "red" if paused else "green"
+    icon.icon = create_image(new_color)
+    icon.title = f"状态：{'暂停' if paused else '运行'}"
+
+    # 重新创建菜单
+    icon.menu = pystray.Menu(
+        item("暂停/恢复", toggle_pause),
+        item("打开本脚本", open_script),
+        item("打开日志", open_log),
+        item("退出", quit_app)
+    )
+    icon.update_menu()
+
+    logger.info(f"切换暂停状态：{paused}, 图标颜色：{new_color}")
+
+
+def open_log(icon, item):
+    os.startfile(str(LOG_PATH))
+    logger.info("打开日志")
+
+def open_script(icon, item):
+    os.startfile(str(BASE_DIR / "main.py"))
+    logger.info("打开 main.py")
 
 
 def quit_app(icon, item):
@@ -78,13 +99,11 @@ def monitor():
             idle_ms = get_idle_duration()
             delay = ping(PHONE_IP, timeout=1)
 
-            logger.info(f"空闲时间: {idle_ms} ms, 延迟: {delay:.2f}")
+            logger.info(f"free: {idle_ms} ms, {PHONE_IP}: {delay:.2f} ms")
 
             if idle_ms > TIMEOUT_SEC * 1000 and delay is None:
                 logger.info("锁屏")
                 ctypes.windll.user32.LockWorkStation()
-        else:
-            logger.info("暂停中...")
 
         time.sleep(1)
 
@@ -94,10 +113,12 @@ def main():
 
     icon = pystray.Icon(
         "AutoLock",
-        create_image(),
-        "自动锁屏",
+        create_image("green"),  # 初始非暂停状态
+        "工位自动锁屏",
         menu=pystray.Menu(
-            item("暂停", toggle_pause),
+            item("暂停/恢复", toggle_pause),
+            item("修改配置", open_script),
+            item("打开日志", open_log),
             item("退出", quit_app)
         )
     )
