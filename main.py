@@ -96,6 +96,7 @@ def quit_app(icon, item):
 
 def monitor():
     noresp_cont = 0
+    norm_cont = 0
     while running:
         if not paused:
             idle_ms = get_idle_duration()
@@ -103,17 +104,19 @@ def monitor():
             delay = ping(PHONE_IP, timeout=1)
 
             if not delay or delay is None:
-            
+                norm_cont = 0     # 重置正常情况计数
+                noresp_cont += 1  # 增加异常响应计数
                 logger.info(f"system free: {idle_sec:.3f} s, {PHONE_IP}: 无响应 {delay}")
-                noresp_cont += 1
                 
                 if idle_ms > TIMEOUT_SEC * 1000 and noresp_cont > 3:
                     logger.info("锁屏")
                     ctypes.windll.user32.LockWorkStation()
             else:
-                logger.info(f"free: {idle_sec:.3f} s, {PHONE_IP}: {delay:.3f} ms")
-                noresp_cont = 0 
-
+                noresp_cont = 0   # 重置异常响应计数
+                norm_cont += 1    # 累加正常情况计数
+                if norm_cont % 30 == 0:  # 减少正常日志输出, 30 个循环打印一次
+                    logger.info(f"system free: {idle_sec:.3f} s, {PHONE_IP}: {delay:.3f} ms")
+                
         time.sleep(1)
 
 
