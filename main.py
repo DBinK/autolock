@@ -10,7 +10,7 @@ from loguru import logger
 from pathlib import Path
 
 # 配置参数
-TIMEOUT_SEC = 60
+TIMEOUT_SEC = 30
 PHONE_IP = "192.168.1.127"
 
 # 日志文件路径
@@ -20,7 +20,7 @@ LOG_PATH = BASE_DIR / "logs/autolock.log"
 # 初始化 loguru
 logger.add(
     LOG_PATH,
-    retention="1 weeks",        # 保存 1 周
+    retention="1 week",        # 保存 1 周
     encoding="utf-8",
     enqueue=True,               # 多线程安全
     backtrace=True,             # 显示完整报错栈
@@ -94,6 +94,7 @@ def quit_app(icon, item):
 
 
 def monitor():
+    noresp_cont = 0
     while running:
         if not paused:
             idle_ms = get_idle_duration()
@@ -101,13 +102,16 @@ def monitor():
             delay = ping(PHONE_IP, timeout=1)
 
             if not delay or delay is None:
-                logger.info(f"free: {idle_sec:.3f} s, {PHONE_IP}: 无响应")
+            
+                logger.info(f"system free: {idle_sec:.3f} s, {PHONE_IP}: 无响应 {delay}")
+                noresp_cont += 1
+                
+                if idle_ms > TIMEOUT_SEC * 1000 and noresp_cont > 3:
+                    logger.info("锁屏")
+                    ctypes.windll.user32.LockWorkStation()
             else:
                 logger.info(f"free: {idle_sec:.3f} s, {PHONE_IP}: {delay:.3f} ms")
-
-            if idle_ms > TIMEOUT_SEC * 1000 and delay is None:
-                logger.info("锁屏")
-                ctypes.windll.user32.LockWorkStation()
+                noresp_cont = 0 
 
         time.sleep(1)
 
