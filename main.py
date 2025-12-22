@@ -1,17 +1,18 @@
 import ctypes
 import os
-import time
 import threading
-from ping3 import ping
-import pystray
-from pystray import MenuItem as item
-from PIL import Image, ImageDraw
-from loguru import logger
+import time
 from pathlib import Path
 
+import pystray
+from loguru import logger
+from PIL import Image, ImageDraw
+from ping3 import ping
+from pystray import MenuItem as item
+
 # 配置参数
-TIMEOUT_SEC = 30
-PHONE_IP = "192.168.1.127"
+TIMEOUT_SEC = 30             # 30 秒内, 手机不在同一 局域网 下则锁屏
+PHONE_IP = "192.168.1.127"   # 手机 局域网 IP 
 
 # 日志文件路径
 BASE_DIR = Path(__file__).resolve().parent
