@@ -118,10 +118,11 @@ def disable_autostart():
 def refresh_menu(icon):
     """根据状态动态刷新托盘菜单"""
     autostart_text = "取消开机自启" if is_autostart_enabled() else "开机自启"
+    pause_text = "恢复" if paused else "暂停"
 
     icon.menu = pystray.Menu(
         item(autostart_text, toggle_autostart),
-        item("暂停/恢复", toggle_pause),
+        item(pause_text, toggle_pause),
         item("打开本脚本", open_script),
         item("打开日志", open_log),
         item("退出", quit_app)
@@ -196,6 +197,9 @@ def monitor():
 
 def main():
     logger.info("托盘启动")
+    
+    interpreter = sys.executable
+    logger.info(f"已使用 {interpreter} 启动")
 
     icon = pystray.Icon(
         "AutoLock",
@@ -206,7 +210,7 @@ def main():
                 "取消开机自启" if is_autostart_enabled() else "开机自启",
                 toggle_autostart
             ),
-            item("暂停/恢复", toggle_pause),
+            item("暂停" if not paused else "恢复", toggle_pause),
             item("修改配置", open_script),
             item("打开日志", open_log),
             item("退出", quit_app)
