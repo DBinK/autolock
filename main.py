@@ -12,7 +12,7 @@ from pystray import MenuItem as item
 
 # 配置参数
 TIMEOUT_SEC = 30             # 30 秒内, 手机不在同一 局域网 下则锁屏
-PHONE_IP = "192.168.1.127"   # 手机 局域网 IP 
+PHONE_IP = "192.168.1.100"   # 手机 局域网 IP 
 
 # 日志文件路径
 BASE_DIR = Path(__file__).resolve().parent
@@ -21,7 +21,8 @@ LOG_PATH = BASE_DIR / "logs/autolock.log"
 # 初始化 loguru
 logger.add(
     LOG_PATH,
-    retention="1 week",        # 保存 1 周
+    rotation="1 MB",        # 单个日志文件最大 2MB
+    retention=5,            # 最多保留 5 个日志文件（可选）
     encoding="utf-8",
     enqueue=True,               # 多线程安全
     backtrace=True,             # 显示完整报错栈
